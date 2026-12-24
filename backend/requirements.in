@@ -1,0 +1,15 @@
+# Direct dependencies. After editing, run:
+#   uv pip compile requirements.in --python-version 3.12 --universal -o requirements.txt
+Django==5.2.*
+djangorestframework
+django-allauth[socialaccount]
+django-auth-style
+django-cors-headers
+django-easy-audit
+django-jazzmin
+django-ses
+dj-user-login-history
+gunicorn
+pillow
+python-dotenv
+stripe==17.*

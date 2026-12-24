@@ -18,6 +18,9 @@ load_dotenv()  # Loads variables from .env into the environment
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+# The 'subscriptions' and 'emails' loggers write here
+(BASE_DIR / 'log').mkdir(exist_ok=True)
+
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/4.2/howto/deployment/checklist/
 
@@ -253,7 +256,7 @@ ACCOUNT_LOGOUT_REDIRECT_URL = "home"
 ACCOUNT_LOGOUT_REDIRECT_URL = 'http://localhost:3000/'
 ACCOUNT_SIGNUP_REDIRECT_URL = '/redirect/'
 LOGIN_REDIRECT_URL = "admin:index"
-ACCOUNT_EMAIL_REQUIRED = True
+ACCOUNT_SIGNUP_FIELDS = ['email*', 'username*', 'password1*', 'password2*']
 # CUSTOM REDIRECT
 CUSTOM_SIGNUP_REDIRECT_URL = 'http://localhost:3000/pricing-table/?user_id='
 
@@ -262,7 +265,10 @@ EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"  # Use this for
 # EMAIL_BACKEND = 'django_ses.SESBackend'  # Use this for staging/production
 AWS_SES_ACCESS_KEY_ID = os.environ.get('AWS_SES_ACCESS_KEY_ID')
 AWS_SES_SECRET_ACCESS_KEY = os.environ.get('AWS_SES_SECRET_ACCESS_KEY')
-AWS_REGION_NAME = os.environ.get('AWS_REGION_NAME')
+AWS_SES_REGION_NAME = os.environ.get('AWS_SES_REGION_NAME', 'us-east-1')
+AWS_SES_REGION_ENDPOINT = f'email.{AWS_SES_REGION_NAME}.amazonaws.com'
+# Sender of account emails, also used by the contact form
+DEFAULT_FROM_EMAIL = os.environ.get('SOURCE_EMAIL', 'webmaster@localhost')
 
 # JAZZMIN
 JAZZMIN_SETTINGS = {
@@ -289,4 +295,5 @@ DJANGO_EASY_AUDIT_REGISTERED_URLS = [
 ]
 
 # Track remote ID
-DJANGO_EASY_AUDIT_REMOTE_ADDR_HEADER='HTTP_X_FORWARDED_FOR'
+# Behind a proxy such as Nginx, set this to HTTP_X_FORWARDED_FOR
+DJANGO_EASY_AUDIT_REMOTE_ADDR_HEADER = os.environ.get('REMOTE_ADDR_HEADER', 'REMOTE_ADDR')

@@ -2,6 +2,7 @@ import logging
 import stripe
 from django.conf import settings
 from django.contrib.auth.models import User, Group
+from django.db import transaction
 from django.http.response import JsonResponse, HttpResponse
 from django.views.decorators.csrf import csrf_exempt
 
@@ -32,67 +33,69 @@ def stripe_webhook(request):
     except ValueError as e:
         # Invalid payload
         return HttpResponse(status=400)
-    except stripe.error.SignatureVerificationError as e:
+    except stripe.SignatureVerificationError as e:
         # Invalid signature
         return HttpResponse(status=400)
 
-    # Handle the checkout.session.completed event
-    if event['type'] == 'checkout.session.completed':
-        logger.info(f"Processing an `{event.get('type')}` Stripe event")
-        session = event['data']['object']
+    event = event.to_dict()
+    event_type = event['type']
+    event_object = event['data']['object']
 
-        # Fetch all the required data from session
-        client_reference_id = session.get('client_reference_id')
-        stripe_customer_id = session.get('customer')
-        stripe_subscription_id = session.get('subscription')
-
-        # Get the user and create a new StripeCustomer
-        user = User.objects.get(id=client_reference_id)
-        StripeCustomer.objects.create(
-            user=user,
-            stripeCustomerId=stripe_customer_id,
-            stripeSubscriptionId=stripe_subscription_id,
-        )
-        logger.info(f'{user.username} (user #{client_reference_id}) just subscribed.')
-
-        # Get product name from subscription data (will be used as Group name)
-        stripe_customer = StripeCustomer.objects.get(user=client_reference_id)
-        stripe.api_key = settings.STRIPE_SECRET_KEY
-        subscription = stripe.Subscription.retrieve(stripe_customer.stripeSubscriptionId)
-        product_name = stripe.Product.retrieve(subscription.plan.product).name
-
-        # Add Group to user
-        logger.info(f'Adding {user.username} (user #{user.id}) to Group `{product_name}`')
-        user.groups.add(Group.objects.get(name=product_name))
-
-        # Add staff status to user
-        logger.info(f'Granting {user.username} (user #{user.id}) with staff status')
-        user.is_staff = True
-        user.save()
-
-    elif event.get('type') == 'customer.subscription.deleted':
-        logger.info(f"Processing an `{event.get('type')}` Stripe event")
-
-        # Get product name from subscription data (will be used as Group name)
-        stripe_customer_id = event.get('data').get('object').get('customer')
-        user = User.objects.get(id=StripeCustomer.objects.get(stripeCustomerId=stripe_customer_id).user_id)
-        stripe_customer = StripeCustomer.objects.get(user=user)
-        stripe.api_key = settings.STRIPE_SECRET_KEY
-        subscription = stripe.Subscription.retrieve(stripe_customer.stripeSubscriptionId)
-        product_name = stripe.Product.retrieve(subscription.plan.product).name
-
-        # Remove Group from user
-        logger.info(f'Removing {user.username} (user #{user.id}) from Group `{product_name}`')
-        user.groups.remove(Group.objects.get(name=product_name))
-
-        # Revoke staff status to user
-        logger.info(f'Revoking {user.username} (user #{user.id}) staff status')
-        user.is_staff = False
-        user.save()
-
+    if event_type == 'checkout.session.completed':
+        logger.info(f'Processing an `{event_type}` Stripe event')
+        grant_access(event_object, logger)
+    elif event_type == 'customer.subscription.deleted':
+        logger.info(f'Processing an `{event_type}` Stripe event')
+        revoke_access(event_object, logger)
     else:
-        logger.info('')
-        logger.info('')
-        logger.info(f"Event {event.get('type')} is not one of the available choices so it won't be handled")
+        logger.info(f"Event {event_type} is not one of the available choices so it won't be handled")
 
     return HttpResponse(status=200)
+
+
+def get_product_name(subscription_id):
+    """Return the name of the subscribed product, which is also the Group name."""
+    subscription = stripe.Subscription.retrieve(subscription_id)
+    product_id = subscription['items']['data'][0]['price']['product']
+    return stripe.Product.retrieve(product_id).name
+
+
+@transaction.atomic
+def grant_access(session, logger):
+    user = User.objects.get(id=session['client_reference_id'])
+    # A returning subscriber may already have a record
+    StripeCustomer.objects.update_or_create(
+        user=user,
+        defaults={
+            'stripeCustomerId': session['customer'],
+            'stripeSubscriptionId': session['subscription'],
+        },
+    )
+    logger.info(f'{user.username} (user #{user.id}) just subscribed.')
+
+    product_name = get_product_name(session['subscription'])
+
+    logger.info(f'Adding {user.username} (user #{user.id}) to Group `{product_name}`')
+    user.groups.add(Group.objects.get(name=product_name))
+
+    logger.info(f'Granting {user.username} (user #{user.id}) with staff status')
+    user.is_staff = True
+    user.save()
+
+
+@transaction.atomic
+def revoke_access(subscription, logger):
+    customer = StripeCustomer.objects.filter(stripeSubscriptionId=subscription['id']).first()
+    if customer is None:
+        logger.info(f"No user has subscription {subscription['id']}, nothing to revoke")
+        return
+
+    user = customer.user
+    product_name = get_product_name(subscription['id'])
+
+    logger.info(f'Removing {user.username} (user #{user.id}) from Group `{product_name}`')
+    user.groups.remove(Group.objects.get(name=product_name))
+
+    logger.info(f'Revoking {user.username} (user #{user.id}) staff status')
+    user.is_staff = False
+    user.save()
