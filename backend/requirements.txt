@@ -1,32 +1,86 @@
-asgiref==3.7.2
-#backports.zoneinfo==0.2.1
-beautifulsoup4==4.12.3
-certifi==2023.11.17
-cffi==1.16.0
-charset-normalizer==3.3.2
-cryptography==41.0.7
-defusedxml==0.7.1
-dj-user-login-history==1.0.5
-Django==4.2.4
-django-allauth==0.58.2
-django-auth-style==0.8.1
-django-cors-headers==4.3.1
-django-easy-audit==1.3.5
-django-jazzmin==2.6.0
-djangorestframework==3.14.0
-gunicorn==21.2.0
-idna==3.6
-oauthlib==3.2.2
-packaging==23.2
-Pillow==10.1.0
-pycparser==2.21
-PyJWT==2.8.0
-python3-openid==3.2.0
-pytz==2023.3.post1
-requests==2.31.0
-requests-oauthlib==1.3.1
-soupsieve==2.5
-sqlparse==0.4.4
-stripe==7.7.0
-typing_extensions==4.8.0
-urllib3==2.1.0
+asgiref==3.14.0
+    # via
+    #   django
+    #   django-allauth
+    #   django-cors-headers
+boto3==1.45.8
+    # via django-ses
+botocore==1.45.8
+    # via
+    #   boto3
+    #   s3transfer
+certifi==2026.11.20
+    # via requests
+cffi==2.1.1 ; platform_python_implementation != 'PyPy'
+    # via cryptography
+charset-normalizer==3.5.3
+    # via requests
+cryptography==51.0.1
+    # via pyjwt
+dj-user-login-history==1.0.6
+    # via -r requirements.in
+django==5.2.20
+    # via
+    #   -r requirements.in
+    #   dj-user-login-history
+    #   django-allauth
+    #   django-auth-style
+    #   django-cors-headers
+    #   django-easy-audit
+    #   django-jazzmin
+    #   django-ses
+    #   djangorestframework
+django-allauth==65.23.3
+    # via -r requirements.in
+django-auth-style==0.15.3
+    # via -r requirements.in
+django-cors-headers==4.9.0
+    # via -r requirements.in
+django-easy-audit==1.3.9
+    # via -r requirements.in
+django-jazzmin==4.4.0
+    # via -r requirements.in
+django-ses==4.11.1
+    # via -r requirements.in
+djangorestframework==3.18.3
+    # via -r requirements.in
+gunicorn==27.0.1
+    # via -r requirements.in
+idna==3.22
+    # via requests
+jmespath==1.1.0
+    # via
+    #   boto3
+    #   botocore
+oauthlib==4.0.1
+    # via django-allauth
+pillow==13.0.0
+    # via -r requirements.in
+pycparser==3.12 ; implementation_name != 'PyPy' and platform_python_implementation != 'PyPy'
+    # via cffi
+pyjwt==2.15.1
+    # via django-allauth
+python-dateutil==4.0.0
+    # via botocore
+python-dotenv==1.2.4
+    # via -r requirements.in
+requests==2.34.2
+    # via
+    #   django-allauth
+    #   stripe
+s3transfer==0.19.5
+    # via boto3
+sqlparse==0.6.1
+    # via django
+stripe==17.2.0
+    # via -r requirements.in
+typing-extensions==4.16.0
+    # via stripe
+tzdata==2026.6
+    # via
+    #   django
+    #   python-dateutil
+urllib3==2.8.1
+    # via
+    #   botocore
+    #   requests
